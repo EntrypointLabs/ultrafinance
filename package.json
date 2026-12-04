@@ -4,12 +4,15 @@
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "scripts": {
-    "dev:web": "pnpm --filter @ultrafinance/web dev",
-    "dev:platform": "pnpm --filter @ultrafinance/platform dev",
-    "build": "pnpm -r build",
-    "lint": "oxlint apps"
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@ultrafinance/web",
+    "dev:platform": "turbo run dev --filter=@ultrafinance/platform",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint"
   },
   "devDependencies": {
-    "oxlint": "^1.94.0"
+    "oxlint": "^1.94.0",
+    "turbo": "^2.11.13"
   }
 }
