@@ -48,6 +48,11 @@ export function formatQuantity(quantity: number): string {
   return quantity.toFixed(4)
 }
 
+/** `+1.23%` / `-0.40%` */
+export function formatSignedPercent(percent: number, fractionDigits: number): string {
+  return (percent >= 0 ? '+' : '') + percent.toFixed(fractionDigits) + '%'
+}
+
 export function formatSignedUsd(amount: number): string {
   return (
     (amount >= 0 ? '+$' : '-$') +

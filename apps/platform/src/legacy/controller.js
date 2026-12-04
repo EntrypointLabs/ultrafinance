@@ -1,4 +1,24 @@
 import * as React from 'react'
+import { closeOverlays, navigateToScreen, selectMarket } from '../app/actions/navigation'
+import { paginateTable } from '../app/actions/tablePagination'
+import { showToast } from '../app/actions/toast'
+import { normalizePlatformState, readViewport } from '../app/normalizePlatformState'
+import { generateDailySeries } from '../domain/markets/dailySeries'
+import { advanceMarketPrices, priceFlashClass } from '../domain/markets/priceTicks'
+import {
+  findMarketForSymbol,
+  findPerpMarketBySymbol,
+  selectActiveCatalog,
+  spotMarketPrice,
+} from '../domain/trading/activeCatalog'
+import { aggregateMarketAcrossVenues, computeMarketStats } from '../domain/trading/marketStats'
+import {
+  measurePropAccount,
+  perpVenueMidPrice,
+  summarizeLiveAccount,
+  summarizePositions,
+} from '../domain/trading/portfolioSummary'
+import { buildTradingContext } from '../domain/trading/tradingContext'
 import { generateAvatar } from '../domain/avatars'
 import {
   buildTraderHistory,
@@ -16,20 +36,14 @@ import {
   formatCompact,
   formatPrice,
   formatQuantity,
+  formatSignedPercent,
   formatSignedUsd,
   formatUsd,
   parseCompactUsd,
 } from '../domain/formatting'
 import { panelWidths } from '../domain/layout'
 import { logos } from '../domain/logos'
-import {
-  driftMarketPrices,
-  findPerpMarket,
-  marketCategoryFilters,
-  openingMarketPrices,
-  perpMarkets,
-  spotMarkets,
-} from '../domain/markets/catalog'
+import { findPerpMarket, marketCategoryFilters, perpMarkets, spotMarkets } from '../domain/markets/catalog'
 import { buildSparklinePath, generatePriceSeries } from '../domain/markets/priceSeries'
 import { chartTimeframes } from '../domain/markets/timeframes'
 import { buildVenueOrderBook, simulateMarketFill } from '../domain/orderBook'
@@ -50,18 +64,28 @@ import { niceAxisStep } from '../lib/numbers'
 import { createSeededRandom, hashString } from '../lib/seededRandom'
 
 class StatefulController {
-  constructor(s) {
-    ;((this.props = s || {}), (this.state = {}))
+  constructor(props) {
+    this.props = props || {}
+    this.state = {}
+    this.stateListeners = new Set()
+    this.setState = this.setState.bind(this)
   }
-  setState(s) {
-    const U = typeof s == 'function' ? s(this.state) : s
-    ;((this.state = Object.assign({}, this.state, U)), this._force && this._force())
+  setState(update) {
+    const patch = typeof update == 'function' ? update(this.state) : update
+    this.state = Object.assign({}, this.state, patch)
+    this.requestRender && this.requestRender()
+    this.stateListeners.forEach((listener) => listener())
+  }
+  subscribe(listener) {
+    this.stateListeners.add(listener)
+    return () => {
+      this.stateListeners.delete(listener)
+    }
   }
 }
 // Rebound on every render to the perp or spot catalog, depending on the selected product.
 let activeMarkets = perpMarkets
 let activeVenues = perpVenues
-let previousMarketPrices = openingMarketPrices
 class PlatformController extends StatefulController {
   constructor(s) {
     ;(super(s),
@@ -192,7 +216,7 @@ class PlatformController extends StatefulController {
     var s = this
     ;((this.timer = setInterval(function () {
       var I = Date.now()
-      ;((previousMarketPrices = driftMarketPrices(I)),
+      ;(advanceMarketPrices(I),
         s.setState({
           now: I,
           tick: (s.state.tick || 0) + 1,
@@ -249,7 +273,7 @@ class PlatformController extends StatefulController {
             }))
           return
         }
-        var R = s._sItems || []
+        var R = s.searchPaletteEntries || []
         w === 'Escape'
           ? (I.preventDefault(),
             s.setState({
@@ -320,13 +344,13 @@ class PlatformController extends StatefulController {
         (window.claude
           .use('sample')
           .then(function (I) {
-            s._sample = I || null
+            s.assistantSampler = I || null
           })
           .catch(function () {}),
         window.claude
           .use('downloads')
           .then(function (I) {
-            s._dl = I || null
+            s.downloadsHandle = I || null
           })
           .catch(function () {}))
     } catch {}
@@ -468,7 +492,7 @@ class PlatformController extends StatefulController {
   }
   syncTA(s, U) {
     var x = this,
-      I = this._taState || {
+      I = this.chartToolState || {
         ind: {
           vol: !0,
         },
@@ -646,7 +670,7 @@ class PlatformController extends StatefulController {
         Ye = function (at) {
           return at == null ? '' : at >= 1e3 ? at.toFixed(2) : at.toPrecision(6)
         }
-      ;((this._taLegend = [
+      ;((this.indicatorLegend = [
         {
           id: 'ma20',
           name: 'MA 20',
@@ -697,7 +721,7 @@ class PlatformController extends StatefulController {
     var U = this,
       x = this._lw,
       I = this._lwMain,
-      w = this._taState || {
+      w = this.chartToolState || {
         draws: [],
       }
     if (!(!x || !I)) {
@@ -842,14 +866,14 @@ class PlatformController extends StatefulController {
     }
   }
   taClick(s) {
-    var U = this._taState
+    var U = this.chartToolState
     if (!(!U || U.tool === 'cursor' || !s || !s.point || !this._lwMain)) {
       var x = this._lwMain.coordinateToPrice(s.point.y),
         I = s.time || this._lw.timeScale().coordinateToTime(s.point.x)
       if (I == null)
         try {
           var w = this._lw.timeScale().coordinateToLogical(s.point.x),
-            R = this._tvData ? this._tvData.bars : []
+            R = this.chartData ? this.chartData.bars : []
           if (w != null && R.length) {
             var ee = R.length > 1 ? R[1].time - R[0].time : 3600
             I = R[R.length - 1].time + Math.round(w - (R.length - 1)) * ee
@@ -874,18 +898,18 @@ class PlatformController extends StatefulController {
             }))
           return
         }
-        if (!this._taPend) {
-          ;((this._taPend = C),
+        if (!this.pendingChartPoint) {
+          ;((this.pendingChartPoint = C),
             this.setState({
               taPend: !0,
             }))
           return
         }
-        var ie = this._taPend
-        if (((this._taPend = null), te === 'measure')) {
+        var ie = this.pendingChartPoint
+        if (((this.pendingChartPoint = null), te === 'measure')) {
           var me = C.price - ie.price,
             De = (me / ie.price) * 100,
-            pe = this._tvData,
+            pe = this.chartData,
             Fe = pe && pe.bars.length > 1 ? pe.bars[1].time - pe.bars[0].time : 3600,
             Ye = Math.round(Math.abs(C.time - ie.time) / Fe)
           this.setState({
@@ -905,8 +929,8 @@ class PlatformController extends StatefulController {
             },
           })
           var at = this
-          ;(clearTimeout(this._toastT),
-            (this._toastT = setTimeout(function () {
+          ;(clearTimeout(this.toastDismissTimer),
+            (this.toastDismissTimer = setTimeout(function () {
               at.setState({
                 toast: null,
               })
@@ -926,10 +950,10 @@ class PlatformController extends StatefulController {
       }
     }
   }
-  syncTv() {
+  syncChartWidget() {
     var s = this,
       U = typeof document < 'u' ? document.getElementById('tv-host') : null,
-      x = this._tvData
+      x = this.chartData
     if (!U || !x) {
       if (this._lw && !U) {
         try {
@@ -1007,7 +1031,7 @@ class PlatformController extends StatefulController {
           'https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js',
         )
           .then(function () {
-            ;((s._lwLoading = !1), s.syncTv())
+            ;((s._lwLoading = !1), s.syncChartWidget())
           })
           .catch(function () {
             ;((s._lwLoading = !1), (U.innerHTML = '<p class="tv-err">TradingView chart could not load.</p>'))
@@ -1210,8 +1234,8 @@ class PlatformController extends StatefulController {
         })
       } catch {}
       var at = x.sym + '|' + x.tf + '|' + x.rangeId + '|' + this._lwKey
-      if (this._rangeKey !== at) {
-        this._rangeKey = at
+      if (this.appliedChartRangeKey !== at) {
+        this.appliedChartRangeKey = at
         var lt = x.bars.length,
           Et = x.rangeBars
         try {
@@ -1311,190 +1335,70 @@ class PlatformController extends StatefulController {
   }
   renderVals() {
     var s = this,
-      U = this.state,
-      x = U.vw || (typeof window < 'u' ? window.innerWidth : 1440),
-      I = x < 768
-    ;(!I &&
-      U.screen === 'home' &&
-      (U = Object.assign({}, U, {
-        screen: 'detail',
-      })),
-      (U.screen === 'prop' || U.screen === 'liquidity') &&
-        (U = Object.assign({}, U, {
-          screen: I ? 'home' : 'detail',
-        })),
-      U.screen === 'developers' &&
-        I &&
-        (U = Object.assign({}, U, {
-          screen: 'profile',
-        })))
-    var w = U.mode === 'spot',
+      viewport = readViewport(this.state),
+      x = viewport.width,
+      I = viewport.isMobile,
+      U = normalizePlatformState(this.state, x),
+      catalog = selectActiveCatalog(U.mode),
+      w = catalog.isSpot,
       R = !w,
-      ee = w ? '/USDC' : '-PERP'
-    ;((activeMarkets = w ? spotMarkets : perpMarkets), (activeVenues = w ? spotVenues : perpVenues))
-    var C = activeMarkets.filter(function (l) {
-      return l.sym === U.sym
-    })[0]
-    ;(C ||
-      ((C =
-        activeMarkets.filter(function (l) {
-          return l.sym === 'ETH'
-        })[0] || activeMarkets[0]),
-      (U = Object.assign({}, U, {
-        sym: C.sym,
-      }))),
-      U.watchOpen &&
-        !activeMarkets.some(function (l) {
-          return l.sym === U.watchOpen
-        }) &&
-        (U = Object.assign({}, U, {
-          watchOpen: null,
-        })),
-      w &&
-        (U.ptab === 'positions' || U.ptab === 'funding') &&
-        (U = Object.assign({}, U, {
-          ptab: 'holdings',
-        })),
-      R &&
-        U.ptab === 'holdings' &&
-        (U = Object.assign({}, U, {
-          ptab: 'positions',
-        })),
-      w &&
-        U.hmView === 'positions' &&
-        (U = Object.assign({}, U, {
-          hmView: 'holdings',
-        })),
-      R &&
-        U.hmView === 'holdings' &&
-        (U = Object.assign({}, U, {
-          hmView: 'positions',
-        })),
-      w &&
-        U.wview === 'funding' &&
-        (U = Object.assign({}, U, {
-          wview: 'markets',
-        })))
-    var te = chartTimeframes.filter(function (l) {
-        return l.id === U.tf
-      })[0],
-      $ = Math.min(U.lev, C.max),
-      k = U.side === 'long',
-      ie = {}
-    activeVenues.forEach(function (l) {
-      ie[l.id] = l
-    })
-    var me = activeVenues.filter(function (l) {
-        return !C.venues || C.venues.indexOf(l.id) > -1
-      }),
-      De = U.venue[C.sym] && (!C.venues || C.venues.indexOf(U.venue[C.sym]) > -1) ? U.venue[C.sym] : me[0].id,
-      pe = !U.venue[C.sym] || U.venue[C.sym] === 'best'
-    ;(pe && (De = me[0].id),
-      U.routing === 'off' &&
-        !U.venue[C.sym] &&
-        U.prefVenue &&
-        me.filter(function (l) {
-          return l.id === U.prefVenue
-        }).length &&
-        ((De = U.prefVenue), (pe = !1)))
-    var Fe = ie[De],
+      ee = catalog.symbolSuffix
+    ;((activeMarkets = catalog.markets), (activeVenues = catalog.venues))
+    var trading = buildTradingContext(U, catalog),
+      propAccount = measurePropAccount(U),
+      liveAccount = summarizeLiveAccount(U, trading.market),
+      C = trading.market,
+      te = trading.timeframe,
+      $ = trading.leverage,
+      k = trading.isLong,
+      ie = trading.venueById,
+      me = trading.marketVenues,
+      pe = trading.isBestRouting,
+      Fe = trading.activeVenue,
       Ye = !1,
-      at = function (l) {
-        return perpMarkets.filter(function (o) {
-          return o.sym === l
-        })[0]
-      },
+      at = findPerpMarketBySymbol,
       lt = function (l) {
-        return (
-          activeMarkets.filter(function (o) {
-            return o.sym === l
-          })[0] || at(l)
-        )
+        return findMarketForSymbol(catalog, l)
       },
-      Et = function (l, o) {
-        var B = buildVenueOrderBook(at(l), perpVenueById[o])
-        return (B.asks[0].p + B.bids[0].p) / 2
-      },
+      Et = perpVenueMidPrice,
       it = function (l) {
-        var o = 0,
-          B = 0
-        return (
-          l.forEach(function (Q) {
-            ;((o += (Et(Q.sym, Q.venue) - Q.entry) * Q.qty * (Q.side === 'long' ? 1 : -1)),
-              (B += (Q.entry * Q.qty) / Q.lev))
-          }),
-          {
-            upnl: o,
-            margin: B,
-          }
-        )
+        var o = summarizePositions(l)
+        return {
+          upnl: o.unrealizedPnl,
+          margin: o.margin,
+        }
       },
-      ve = Object.assign(
-        {
-          status: 'none',
-          size: 25e3,
-          realized: 0,
-          dayStart: null,
-          days: 0,
-        },
-        U.pa || {},
-      ),
-      Ve = ve.size,
-      ta = ve.size + (ve.realized || 0),
-      Aa = ve.dayStart || ve.size,
-      Wa = it(U.positions),
-      Mt = it(U.propPositions || []),
-      Dt = function (l) {
-        var o = spotMarkets.filter(function (B) {
-          return B.sym === l
-        })[0]
-        return o ? o.price : 0
+      ve = propAccount.account,
+      Ve = propAccount.accountSize,
+      ta = propAccount.balance,
+      Aa = propAccount.dayStartEquity,
+      Wa = {
+        upnl: liveAccount.perpPositions.unrealizedPnl,
+        margin: liveAccount.perpPositions.margin,
       },
-      xa = perpAccountStartingBalance + (U.spotCash || 0),
-      Rt = (U.holdings || []).filter(function (l) {
-        return l.qty > 1e-12
-      }),
-      ga = Rt.reduce(function (l, o) {
-        return l + o.qty * Dt(o.sym)
-      }, 0),
-      Se = Rt.reduce(function (l, o) {
-        return l + (Dt(o.sym) - o.avg) * o.qty
-      }, 0),
-      qe = Rt.filter(function (l) {
-        return l.sym === C.sym
-      })[0],
-      $e = qe ? qe.qty : 0,
-      zt = xa + ga + Wa.upnl,
-      nt = ta + Mt.upnl,
-      la = Math.max(0, Ve * 0.03 - Math.max(0, Aa - nt)),
-      aa = Math.max(0, nt - Ve * 0.94),
-      ys = xa - Wa.margin,
-      G = xa - Wa.margin,
+      Mt = {
+        upnl: propAccount.positions.unrealizedPnl,
+        margin: propAccount.positions.margin,
+      },
+      Dt = spotMarketPrice,
+      xa = liveAccount.cash,
+      Rt = liveAccount.spotHoldings,
+      ga = liveAccount.spotHoldingsValue,
+      Se = liveAccount.spotHoldingsPnl,
+      $e = liveAccount.currentMarketHolding,
+      zt = liveAccount.equity,
+      nt = propAccount.equity,
+      la = propAccount.dailyLossRoom,
+      aa = propAccount.maxLossRoom,
+      ys = liveAccount.freeBalance,
+      G = liveAccount.freeBalance,
       Me = function (l, o) {
         return function () {
-          var B = Object.assign({}, U.venue)
-          ;(o && (B[l] = o),
-            s.setState({
-              sym: l,
-              venue: B,
-              hover: null,
-              screen: 'detail',
-              drawer: 'closed',
-              vpanel: !1,
-              watchOpen: null,
-              profile: !1,
-              limit: '',
-            }))
+          selectMarket(s.setState, U.venue, l, o)
         }
       },
       Ut = function () {
-        s.setState({
-          sheet: 'closed',
-          drawer: 'closed',
-          vpanel: !1,
-          profile: !1,
-          watchOpen: I ? null : U.watchOpen,
-        })
+        closeOverlays(s.setState, I, U.watchOpen)
       },
       mt =
         activeMarkets.reduce(function (l, o) {
@@ -1525,9 +1429,7 @@ class PlatformController extends StatefulController {
         }
       }),
       ha = function (l) {
-        var o = previousMarketPrices[l],
-          B = lt(l)
-        return !o || !B || o === B.price ? '' : (B.price > o ? 'fl-up' : 'fl-dn') + ((U.tick || 0) % 2 ? '-a' : '-b')
+        return priceFlashClass(catalog, l, U.tick)
       },
       ct = activeMarkets.map(function (l) {
         return {
@@ -1551,80 +1453,29 @@ class PlatformController extends StatefulController {
           },
         }
       }),
-      ts = {}
-    activeVenues.forEach(function (l) {
-      ts[l.id] = buildVenueOrderBook(C, l)
-    })
-    var wn = U.side === 'long',
+      ts = trading.orderBooks,
+      wn = k,
       Os = (parseFloat(U.size) || 0) * Math.min(U.lev, C.max),
-      Ii = me.slice().sort(function (l, o) {
-        var B = simulateMarketFill(wn ? ts[l.id].asks : ts[l.id].bids, Os || 1, wn),
-          Q = simulateMarketFill(wn ? ts[o.id].asks : ts[o.id].bids, Os || 1, wn),
-          p = B.partial ? (wn ? 1e18 : -1e18) : B.avg,
-          c = Q.partial ? (wn ? 1e18 : -1e18) : Q.avg
-        return wn ? p - c : c - p
-      })[0]
-    pe && (Fe = Ii)
-    var ma = ts[Fe.id],
-      rn = function (l) {
-        var o = ts[l.id]
-        return (o.asks[0].p + o.bids[0].p) / 2
-      },
-      Nn = rn(Fe),
-      Vi = me.reduce(function (l, o) {
-        return l + o.mul
-      }, 0),
-      Qi = parseCompactUsd(C.vol),
-      FQ = parseCompactUsd(C.oi),
-      Pc = function (l) {
-        var o = ts[l.id]
-        return k ? o.asks[0].p * (1 + l.fee / 100) : o.bids[0].p * (1 - l.fee / 100)
-      },
-      pF = me.map(Pc)
-    ;(me[pF.indexOf(k ? Math.min.apply(null, pF) : Math.max.apply(null, pF))].id,
-      me.slice().sort(function (l, o) {
-        return l.fee - o.fee
-      })[0].id,
-      me.slice().sort(function (l, o) {
-        return l.fund - o.fund
-      })[0].id,
-      me.slice().sort(function (l, o) {
-        return o.mul - l.mul
-      })[0].id)
-    var Id = Os > 0 ? Os : 1e3,
-      MU = me.map(function (l) {
-        var o = ts[l.id],
-          B = rn(l),
-          Q = simulateMarketFill(wn ? o.asks : o.bids, Id, wn)
+      Ii = trading.bestFillVenue,
+      ma = trading.activeBook,
+      Nn = trading.midPrice,
+      Vi = trading.venueDepthTotal,
+      Qi = trading.marketVolumeUsd,
+      FQ = trading.marketOpenInterestUsd,
+      Id = Os > 0 ? Os : 1e3,
+      MU = trading.venueQuotes.map(function (l) {
         return {
-          v: l,
-          md: B,
-          top: wn ? o.asks[0].p : o.bids[0].p,
-          fill: Q,
-          fee: l.fee,
-          fund: l.fund,
-          spr: ((o.asks[0].p - o.bids[0].p) / B) * 1e4,
-          vol: (Qi * l.mul) / Vi,
+          v: l.venue,
+          md: l.midPrice,
+          top: l.topPrice,
+          fill: l.fill,
+          fee: l.feePercent,
+          fund: l.fundingPercent,
+          spr: l.spreadBps,
+          vol: l.volumeUsd,
         }
       }),
-      UQ = MU.filter(function (l) {
-        return !l.fill.partial
-      }),
-      R0 = UQ.length
-        ? wn
-          ? Math.min.apply(
-              null,
-              UQ.map(function (l) {
-                return l.fill.avg
-              }),
-            )
-          : Math.max.apply(
-              null,
-              UQ.map(function (l) {
-                return l.fill.avg
-              }),
-            )
-        : 0,
+      R0 = trading.bestQuotedFillPrice,
       zi = function (l, o) {
         var B = MU.map(function (c) {
             return c[l]
@@ -1773,7 +1624,7 @@ class PlatformController extends StatefulController {
         '1d': 'D',
         '1w': 'W',
       }
-    ;((s._tvData = {
+    ;((s.chartData = {
       sym: C.sym,
       tf: te.id,
       bars: ui,
@@ -1784,9 +1635,9 @@ class PlatformController extends StatefulController {
       dec: Math.max(2, Math.min(8, (String(formatPrice(C.price)).split('.')[1] || '').length)),
     }),
       typeof window < 'u' &&
-        (clearTimeout(s._tvT),
-        (s._tvT = setTimeout(function () {
-          s.syncTv()
+        (clearTimeout(s.chartSyncTimer),
+        (s.chartSyncTimer = setTimeout(function () {
+          s.syncChartWidget()
         }, 0))))
     var $c = Hn
         ? Math.min.apply(
@@ -2064,30 +1915,16 @@ class PlatformController extends StatefulController {
         }
       },
       _0 = Math.round((gF / (kU + gF)) * 100),
-      rr = parseFloat(U.size) || 0,
-      Tr = rr * $,
-      Xn = simulateMarketFill(k ? ma.asks : ma.bids, Tr, k),
-      DU = Tr > 0 && Xn.qty > 0 && !Xn.partial,
-      vi = U.otype === 'limit' ? parseFloat(U.limit) || Nn : DU ? Xn.avg : Nn,
-      Ba = k ? vi * (1 - 0.9 / $) : vi * (1 + 0.9 / $),
-      Wi = null
-    DU &&
-      U.otype === 'market' &&
-      !pe &&
-      me.forEach(function (l) {
-        if (l.id !== Fe.id) {
-          var o = simulateMarketFill(k ? ts[l.id].asks : ts[l.id].bids, Tr, k)
-          if (!(o.partial || !o.qty)) {
-            var B = (k ? Xn.avg - o.avg : o.avg - Xn.avg) * Xn.qty
-            B > 0.05 &&
-              (!Wi || B > Wi.save) &&
-              (Wi = {
-                v: l,
-                save: B,
-              })
-          }
-        }
-      })
+      rr = trading.order.marginAmount,
+      Tr = trading.order.notional,
+      Xn = trading.order.fill,
+      DU = trading.order.hasCompleteFill,
+      vi = trading.order.entryPrice,
+      Ba = trading.order.liquidationPrice,
+      Wi = trading.order.cheaperVenue && {
+        v: trading.order.cheaperVenue.venue,
+        save: trading.order.cheaperVenue.savingUsd,
+      }
     var cs = (k ? 'Long ' : 'Short ') + C.sym + ' at ' + $ + 'x',
       zl = !1
     ;(rr <= 0
@@ -2556,14 +2393,7 @@ class PlatformController extends StatefulController {
         },
         ml = function (l) {
           return function () {
-            s.setState({
-              screen: l,
-              sheet: 'closed',
-              vpanel: !1,
-              drawer: 'closed',
-              profile: !1,
-              watchOpen: null,
-            })
+            navigateToScreen(s.setState, l)
           }
         },
         Fr = nt - Ve,
@@ -2739,26 +2569,13 @@ class PlatformController extends StatefulController {
         )
       }),
       Co = function (l) {
-        var o = activeVenues.filter(function (v) {
-            return !l.venues || l.venues.indexOf(v.id) > -1
-          }),
-          B = o.reduce(function (v, j) {
-            return v + j.mul
-          }, 0),
-          Q = parseCompactUsd(l.vol),
-          p = w ? Q * 0.016 : parseCompactUsd(l.oi),
-          c =
-            (o.reduce(function (v, j) {
-              return v + j.fund * j.mul
-            }, 0) /
-              B) *
-            (l.chg >= 0 ? 1 : -0.6)
+        var o = aggregateMarketAcrossVenues(l, catalog)
         return {
-          avs: o,
-          sm: B,
-          vol: Q,
-          oi: p,
-          fund: c,
+          avs: o.venues,
+          sm: o.depthTotal,
+          vol: o.volumeUsd,
+          oi: o.openInterestUsd,
+          fund: o.fundingPercent,
         }
       },
       fQ = function (l) {
@@ -3253,13 +3070,7 @@ class PlatformController extends StatefulController {
               mmr: 3,
             },
           },
-      Bn = function (l, o) {
-        return (l >= 0 ? '+' : '') + l.toFixed(o) + '%'
-      },
-      Uv = function (l, o) {
-        var B = createSeededRandom(hashString(l.sym + o.id + 'fund'))
-        return o.fund * (l.chg >= 0 ? 1 : -0.6) * (0.5 + B())
-      },
+      Bn = formatSignedPercent,
       MQ = function (l, o, B) {
         var Q = B - o || 1
         return (
@@ -3275,51 +3086,34 @@ class PlatformController extends StatefulController {
         return 190 - ((l - o) / (B - o || 1)) * 180
       },
       Lm = function (l) {
-        var o = Co(l),
-          B = createSeededRandom(hashString(l.sym + 'stats')),
-          Q = o.avs.map(function (de) {
-            var ue = buildVenueOrderBook(l, de),
-              J = (ue.asks[0].p + ue.bids[0].p) / 2
+        var o = computeMarketStats(l, catalog)
+        return {
+          w0: {
+            avs: o.aggregate.venues,
+            sm: o.aggregate.depthTotal,
+            vol: o.aggregate.volumeUsd,
+            oi: o.aggregate.openInterestUsd,
+            fund: o.aggregate.fundingPercent,
+          },
+          vm: o.venueSnapshots.map(function (B) {
             return {
-              v: de,
-              bb: ue,
-              md: J,
-              sh: de.mul / o.sm,
-              fh: Uv(l, de),
+              v: B.venue,
+              bb: B.book,
+              md: B.midPrice,
+              sh: B.depthShare,
+              fh: B.fundingPercent,
             }
           }),
-          p = Q.reduce(function (de, ue) {
-            return de + ue.md * ue.sh
-          }, 0),
-          c = Q.map(function (de) {
-            return de.md
-          }),
-          v = ((Math.max.apply(null, c) - Math.min.apply(null, c)) / p) * 1e4,
-          j = Q.map(function (de) {
-            return de.fh
-          }),
-          b = Q.reduce(function (de, ue) {
-            return de + ue.fh * ue.sh
-          }, 0),
-          D = l.price / (1 + l.chg / 100),
-          L = Math.max(D, l.price) * (1 + 0.004 + B() * 0.01),
-          T = Math.min(D, l.price) * (1 - 0.004 - B() * 0.01),
-          W = Math.max(0.32, Math.min(0.68, 0.5 + (l.chg / 100) * 2.2 + (B() - 0.5) * 0.08)),
-          S = o.vol * 0.004 * (l.chg < 0 ? 1.7 : 0.6) * (0.6 + B()),
-          Y = o.vol * 0.004 * (l.chg > 0 ? 1.7 : 0.6) * (0.6 + B())
-        return {
-          w0: o,
-          vm: Q,
-          vwap: p,
-          gap: v,
-          fAvg: b,
-          fSpread: Math.max.apply(null, j) - Math.min.apply(null, j),
-          open: D,
-          high: L,
-          low: T,
-          buyShare: W,
-          liqLong: S,
-          liqShort: Y,
+          vwap: o.weightedMidPrice,
+          gap: o.venuePriceGapBps,
+          fAvg: o.weightedFundingPercent,
+          fSpread: o.fundingSpreadPercent,
+          open: o.open,
+          high: o.high,
+          low: o.low,
+          buyShare: o.buyShare,
+          liqLong: o.longLiquidationsUsd,
+          liqShort: o.shortLiquidationsUsd,
         }
       },
       ji = function (l) {
@@ -3872,67 +3666,12 @@ class PlatformController extends StatefulController {
       sB = U.wview || 'markets',
       Ji = U.tpg || {},
       ss = function (l, o, B) {
-        B = B || 10
-        for (
-          var Q = o.length,
-            p = Math.max(1, Math.ceil(Q / B)),
-            c = Math.min(Ji[l] || 0, p - 1),
-            v = c * B,
-            j = function (W) {
-              return function () {
-                var S = Object.assign({}, s.state.tpg)
-                ;((S[l] = Math.max(0, Math.min(p - 1, W))),
-                  s.setState({
-                    tpg: S,
-                  }))
-              }
-            },
-            b = [],
-            D = 0;
-          D < p;
-          D++
-        )
-          (p <= 7 ||
-            D === 0 ||
-            D === p - 1 ||
-            Math.abs(D - c) <= 1 ||
-            (c <= 2 && D <= 3) ||
-            (c >= p - 3 && D >= p - 4)) &&
-            b.push(D)
-        var L = []
-        b.forEach(function (W, S) {
-          ;(S > 0 &&
-            W - b[S - 1] > 1 &&
-            L.push({
-              label: '…',
-              cls: 'pgx-n pgx-gap',
-              cur: 'false',
-              go: function () {},
-            }),
-            L.push({
-              label: String(W + 1),
-              cls: 'pgx-n' + (W === c ? ' is-on' : ''),
-              cur: W === c ? 'page' : 'false',
-              go: j(W),
-            }))
+        return paginateTable(s, o, {
+          tableKey: l,
+          pageSize: B || 10,
+          currentPages: Ji,
+          isMobile: I,
         })
-        var T = I ? 0 : v
-        return {
-          rows: o.slice(T, v + B).map(function (W, S) {
-            return Object.assign({}, W, {
-              num: String(T + S + 1),
-            })
-          }),
-          pager: {
-            text: Q ? v + 1 + ' to ' + Math.min(Q, v + B) + ' of ' + Q : '0 results',
-            prev: j(c - 1),
-            next: j(c + 1),
-            prevDis: c === 0,
-            nextDis: c >= p - 1,
-            nums: L,
-            multi: p > 1,
-          },
-        }
       },
       CF = [
         ['markets', 'Markets'],
@@ -5652,7 +5391,7 @@ class PlatformController extends StatefulController {
         ;((o.cls = 'sr-row' + (PQ.length === lp ? ' is-active' : '')), PQ.push(o))
       })
     }),
-      (s._sItems = PQ))
+      (s.searchPaletteEntries = PQ))
     var Mv = {
         isOpen: !!U.srch,
         openStr: U.srch ? 'true' : 'false',
@@ -6079,9 +5818,7 @@ class PlatformController extends StatefulController {
         var B = new Date(Lv - (bi - 1 - l) * yi.ms)
         return jp[B.getUTCMonth()] + ' ' + B.getUTCDate() + (o ? ', ' + padTwoDigits(B.getUTCHours()) + ':00' : '')
       },
-      HF = function (l, o) {
-        return (l >= 0 ? '+' : '') + l.toFixed(o) + '%'
-      },
+      HF = formatSignedPercent,
       xp = U.fzHov,
       gp = {
         hov: !1,
@@ -7240,18 +6977,7 @@ class PlatformController extends StatefulController {
         ],
       },
       Ee = function (l) {
-        ;(s.setState({
-          toast: {
-            text: l,
-            id: Date.now(),
-          },
-        }),
-          clearTimeout(s._toastT),
-          (s._toastT = setTimeout(function () {
-            s.setState({
-              toast: null,
-            })
-          }, 3600)))
+        showToast(s, l)
       },
       ja = function () {
         Ee('This is not connected in the preview yet.')
@@ -8787,7 +8513,7 @@ Live data:
               })
             return
           }
-          if (s._sample) {
+          if (s.assistantSampler) {
             var S = [
               {
                 role: 'user',
@@ -8807,7 +8533,7 @@ user: `
                   o,
               },
             ]
-            s._sample(S, {
+            s.assistantSampler(S, {
               onText: function (Y) {
                 Wv(B, v, Y.text, !1)
               },
@@ -8827,7 +8553,7 @@ user: `
                   T(Y.text)
                   return
                 }
-                ;((s._sample = Y && Y.code === 'not_granted' ? null : s._sample), W())
+                ;((s.assistantSampler = Y && Y.code === 'not_granted' ? null : s.assistantSampler), W())
               })
             return
           }
@@ -9092,8 +8818,8 @@ user: `
           termsAt: o,
           celebrate: B,
         }),
-          clearTimeout(s._celT),
-          (s._celT = setTimeout(function () {
+          clearTimeout(s.celebrationDismissTimer),
+          (s.celebrationDismissTimer = setTimeout(function () {
             s.state.celebrate === B &&
               s.setState({
                 celebrate: null,
@@ -9564,7 +9290,7 @@ user: `
             cls: 'ta-tool' + (o ? ' is-on' : ''),
             pressed: o ? 'true' : 'false',
             pick: function () {
-              ;((s._taPend = null),
+              ;((s.pendingChartPoint = null),
                 s.setState({
                   taTool: l[0],
                   taMenu: !1,
@@ -9593,11 +9319,11 @@ user: `
                 ? 'Click the first point'
                 : 'Click a price level',
         hasHint: lU !== 'cursor',
-        legend: (s._taLegend || []).filter(function (l) {
+        legend: (s.indicatorLegend || []).filter(function (l) {
           return pd[l.id]
         }),
       }
-    s._taState = {
+    s.chartToolState = {
       ind: pd,
       tool: lU,
       draws: TB,
@@ -9620,7 +9346,7 @@ user: `
           cls: 'chf-b' + (o ? ' is-on' : ''),
           pressed: o ? 'true' : 'false',
           pick: function () {
-            ;((s._rangeKey = null),
+            ;((s.appliedChartRangeKey = null),
               s.setState({
                 tf: l[1],
                 chRange: l[0],
@@ -9663,11 +9389,11 @@ user: `
       gs = Yp.filter(function (l) {
         return l[0] === U.chRange
       })[0]
-    s._tvData &&
-      ((s._tvData.scale = Gp),
-      (s._tvData.auto = fh),
-      (s._tvData.rangeBars = gs && gs[1] === U.tf ? gs[2] : null),
-      (s._tvData.rangeId = U.chRange || ''))
+    s.chartData &&
+      ((s.chartData.scale = Gp),
+      (s.chartData.auto = fh),
+      (s.chartData.rangeBars = gs && gs[1] === U.tf ? gs[2] : null),
+      (s.chartData.rangeId = U.chRange || ''))
     var Hp = function (l, o, B) {
         B = B || {}
         var Q = 0,
@@ -10173,16 +9899,7 @@ user: `
         var o = new Date(jc - (da - 1 - l) * EB)
         return Pv[o.getUTCMonth()] + ' ' + o.getUTCDate()
       },
-      an = function (l, o, B, Q, p) {
-        for (var c = createSeededRandom(hashString(l)), v = new Array(da), j = 0, b = [], D = 0; D < da; D++)
-          ((j += (c() - 0.5) * Q), b.push(j))
-        for (var L = 0; L < da; L++) {
-          var T = da - 1 - L,
-            W = Math.exp(-T * B + b[L] - b[da - 1])
-          ;(p && c() < 0.05 && (W *= 1.6 + c() * 1.8), (v[L] = o * W))
-        }
-        return ((v[da - 1] = o), v)
-      },
+      an = generateDailySeries,
       xr = [
         ['Crypto', '#3b6ff6'],
         ['Stocks', '#e5b75a'],
@@ -12711,7 +12428,7 @@ user: `
           exportElementSnapshot(
             B,
             'openfutures-' + (B.getAttribute('data-snap') || 'chart') + '.png',
-            s._dl || null,
+            s.downloadsHandle || null,
             function (Q, p) {
               ;((o.disabled = !1), Ee(Q ? 'Snapshot saved.' : p || 'This browser blocked the snapshot.'))
             },
@@ -13455,8 +13172,8 @@ user: `
             celebrate: l,
             celText: 'You passed. Your ' + ya(ve.size) + ' ' + go(ve.size)[1] + ' account is funded.',
           }),
-            clearTimeout(s._celT),
-            (s._celT = setTimeout(function () {
+            clearTimeout(s.celebrationDismissTimer),
+            (s.celebrationDismissTimer = setTimeout(function () {
               s.state.celebrate === l &&
                 s.setState({
                   celebrate: null,
@@ -27958,7 +27675,7 @@ Sign in, then pick the agent this connection acts as.`,
             cls: o ? 'is-active' : '',
             pressed: o ? 'true' : 'false',
             pick: function () {
-              ;((s._rangeKey = null),
+              ;((s.appliedChartRangeKey = null),
                 s.setState({
                   chRange: null,
                   tf: l.id,
@@ -28635,48 +28352,53 @@ const pathByScreen = {
     '/prop': 'prop',
     '/profile': 'profile',
   }
-export function usePlatformController(N) {
-  const [, s] = React.useReducer((R) => R + 1, 0),
-    U = React.useRef(null)
-  if (!U.current) {
-    const R = new PlatformController(N)
-    ;((R._force = s), (U.current = R))
+export function useMountedPlatformController(props) {
+  const [, requestRender] = React.useReducer((renderCount) => renderCount + 1, 0),
+    controllerRef = React.useRef(null)
+  if (!controllerRef.current) {
+    const created = new PlatformController(props)
+    ;((created.requestRender = requestRender), (controllerRef.current = created))
   }
-  const x = U.current,
-    I = React.useRef(N)
-  ;((x.props = N),
+  const controller = controllerRef.current,
+    previousPropsRef = React.useRef(props)
+  ;((controller.props = props),
     React.useEffect(
       () => (
-        x.componentDidMount && x.componentDidMount(),
+        controller.componentDidMount && controller.componentDidMount(),
         () => {
-          x.componentWillUnmount && x.componentWillUnmount()
+          controller.componentWillUnmount && controller.componentWillUnmount()
         }
       ),
-      [x],
+      [controller],
     ),
     React.useEffect(() => {
-      I.current !== N && (x.componentDidUpdate && x.componentDidUpdate(I.current), (I.current = N))
+      previousPropsRef.current !== props &&
+        (controller.componentDidUpdate && controller.componentDidUpdate(previousPropsRef.current),
+        (previousPropsRef.current = props))
     }),
     React.useEffect(() => {
-      x.kitMount && x.kitMount()
+      controller.kitMount && controller.kitMount()
     }),
     React.useEffect(() => {
-      if (!N.syncUrl) return
-      const R = () => {
-        const ee = screenByPath[window.location.pathname] || 'detail'
-        x.setState({
-          screen: ee,
+      if (!props.syncUrl) return
+      const syncScreenFromPath = () => {
+        const screen = screenByPath[window.location.pathname] || 'detail'
+        controller.setState({
+          screen: screen,
         })
       }
-      return (window.addEventListener('popstate', R), () => window.removeEventListener('popstate', R))
-    }, [x, N.syncUrl]))
-  const w = x.state.screen
+      return (
+        window.addEventListener('popstate', syncScreenFromPath),
+        () => window.removeEventListener('popstate', syncScreenFromPath)
+      )
+    }, [controller, props.syncUrl]))
+  const screen = controller.state.screen
   return (
     React.useEffect(() => {
-      if (!N.syncUrl || !w) return
-      const R = pathByScreen[w] || '/'
-      window.location.pathname !== R && window.history.pushState(null, '', R)
-    }, [w, N.syncUrl]),
-    x.renderVals()
+      if (!props.syncUrl || !screen) return
+      const path = pathByScreen[screen] || '/'
+      window.location.pathname !== path && window.history.pushState(null, '', path)
+    }, [screen, props.syncUrl]),
+    controller
   )
 }
