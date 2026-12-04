@@ -56,7 +56,7 @@ export function PlatformApp(props: PlatformAppProps) {
         <WatchSheet view={s} />
         <DevelopersPage view={s} />
         <PointsPage view={s} />
-        <CopyTradingPage view={s} />
+        <CopyTradingPage />
         <FundsSheet view={s} />
         <ShareDialog view={s} />
         <TakeProfitStopLossSheet view={s} />
