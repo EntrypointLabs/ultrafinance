@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { FitToWidth } from '../../lib/FitToWidth'
 import { styleFromCss as u } from '../../lib/styleFromCss'
 
 export function DevelopersPage({ view: s }) {
@@ -1288,7 +1289,7 @@ export function DevelopersPage({ view: s }) {
                 ) : null}
               </div>
               <aside className="au-r" aria-label="About UltraFinance Platform">
-                <div className="au-r-in">
+                <FitToWidth className="au-r-in" designWidth={560}>
                   <div className="au-stage" role="img" aria-label={s.dev?.au?.meshAlt}>
                     <div className="au-apps">
                       <div className="au-app">
@@ -1418,7 +1419,7 @@ export function DevelopersPage({ view: s }) {
                       ))}
                     </div>
                   </div>
-                </div>
+                </FitToWidth>
               </aside>
             </div>
             <footer className="au-foot">
