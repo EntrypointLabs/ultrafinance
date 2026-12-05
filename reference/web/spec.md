@@ -2,15 +2,15 @@
 
 [Product](#features) [How it works](#how-it-works) [Pricing](#pricing) [Use cases](#use-cases) [FAQs](#faqs)
 
-[Open the Platform](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ)
+[Open the Platform](https://platform.ultrafinance.xyz)
 
-[Product](#features) [How it works](#how-it-works) [Pricing](#pricing) [Use cases](#use-cases) [FAQs](#faqs) [Open the Platform](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ)
+[Product](#features) [How it works](#how-it-works) [Pricing](#pricing) [Use cases](#use-cases) [FAQs](#faqs) [Open the Platform](https://platform.ultrafinance.xyz)
 
 # Every Market. One API.
 
 Stocks, crypto, commodities and forex for your users. We run the infrastructure. You ship the frontend.
 
-[Open the Platform](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ) [See how it works](#how-it-works)
+[Open the Platform](https://platform.ultrafinance.xyz) [See how it works](#how-it-works)
 
 Already on UltraFinance? Go to **Profile**, then **Developers**.
 
@@ -144,7 +144,7 @@ Step 3
 
 ### Switch to Live
 
-[Open the Platform](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ)
+[Open the Platform](https://platform.ultrafinance.xyz)
 
 Pricing
 
@@ -160,7 +160,7 @@ For building and testing
 
 Includes
 
-[Start in Test mode](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ)
+[Start in Test mode](https://platform.ultrafinance.xyz)
 
 Growth *Popular*
 
@@ -170,7 +170,7 @@ For live products
 
 Everything in Starter, plus:
 
-[Go live](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ)
+[Go live](https://platform.ultrafinance.xyz)
 
 Enterprise
 
@@ -216,7 +216,7 @@ FAQs
 
 ## Less Time on Integrations, More Time for Revenue
 
-[Open the Platform](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ) [Read FAQs](#faqs)
+[Open the Platform](https://platform.ultrafinance.xyz) [Read FAQs](#faqs)
 
 [UltraFinance *Platform*](#hero)
 
@@ -228,7 +228,7 @@ Infrastructure for financial assets. One API for crypto, stocks and more, and we
 
 #### Company
 
-[Open the Platform](https://claude.ai/artifact/1rAMMDTPC6tqT75EUi1odJ)[FAQs](#faqs)[Contact sales](mailto:)
+[Open the Platform](https://platform.ultrafinance.xyz)[FAQs](#faqs)[Contact sales](mailto:)
 
 #### Newsletter
 

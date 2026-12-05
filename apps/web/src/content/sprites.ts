@@ -15,6 +15,7 @@ export const ASSET_SPRITES = {
   GOLD: 'a-gold',
   'EUR/USD': 'a-fx',
   ETH: 'a-eth',
+  SOL: 'a-sol',
 } as const
 
 export type AssetSymbol = keyof typeof ASSET_SPRITES

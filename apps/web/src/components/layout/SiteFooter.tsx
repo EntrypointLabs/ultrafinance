@@ -52,12 +52,16 @@ export function SiteFooter() {
             <SectionLink href="#faqs">FAQs</SectionLink>
             <a href={SALES_EMAIL_URL}>Contact sales</a>
           </Reveal>
-          <Reveal variant="card" className="fnews" delay={staggerDelay(3)}>
+        </div>
+        <Reveal variant="card" className="fnews" delay={staggerDelay(3)}>
+          <div>
             <h4>Newsletter</h4>
             <p>Product updates and new venue launches, about once a month.</p>
+          </div>
+          <div className="fnews-form">
             <NewsletterForm />
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
         <div className="fb">
           <span>© 2026 UltraFinance. All rights reserved.</span>
           <span>Perpetual futures carry a high risk of loss. Nothing here is financial advice.</span>

@@ -4,9 +4,9 @@ import { PLATFORM_URL } from '../../lib/links'
 import { GradientBackdrop } from '../common/GradientBackdrop'
 import { ArrowRightIcon } from '../common/Icons'
 import { Reveal } from '../common/Reveal'
-import { RevealHeading } from '../common/RevealHeading'
 import { SectionLink } from '../common/SectionLink'
 import { HeroDashboard } from './HeroDashboard'
+import { HeroHeadline } from './HeroHeadline'
 
 export function HeroSection() {
   const stageRef = useRef<HTMLDivElement>(null)
@@ -17,7 +17,7 @@ export function HeroSection() {
   return (
     <section id="hero">
       <div className="hero-top">
-        <RevealHeading as="h1" text="Every Market. One API." />
+        <HeroHeadline />
         <Reveal as="p" variant="up" className="lede" delay=".25s">
           Stocks, crypto, commodities and forex for your users. We run the infrastructure. You ship the frontend.
         </Reveal>

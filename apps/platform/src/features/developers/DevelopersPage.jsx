@@ -3,7 +3,7 @@ import { styleFromCss as u } from '../../lib/styleFromCss'
 
 export function DevelopersPage({ view: s }) {
   return (
-    <section className="page page-dev" aria-label="UltraFinance">
+    <section className="page page-dev" aria-label="UltraFinance Platform">
       {s.dev?.noAuth ? (
         <>
           <div className="au" data-step={s.dev?.au?.step}>
@@ -15,35 +15,14 @@ export function DevelopersPage({ view: s }) {
             </div>
             <header className="au-top">
               <div className="dv-brand">
-                <span className="bmark" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="-6 -6 112 112">
-                    <path
-                      className="bmark-g"
-                      fillRule="evenodd"
-                      d="M18.7 0L13 13L0 18.7L0 37L25 48L25 52L0 63L0 81.3L13 87L18.7 100L37 100L48 75L52 75L63 100L81.3 100L87 87L100 81.3L100 63L75 52L75 48L100 37L100 18.7L87 13L81.3 0L63 0L52 25L48 25L37 0ZM28 28L28 72L72 72L72 28Z"
-                    />
-                  </svg>
-                </span>
-                <b>UltraFinance</b>
-              </div>
-              <button type="button" className="au-top-b" onClick={s.dev?.exit}>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  style={{
-                    fill: 'none',
-                    stroke: 'currentColor',
-                  }}
-                >
-                  <path d="M10 7 5 12l5 5M5 12h14" />
+                <svg className="bmark" viewBox="0 0 100 100" aria-hidden="true">
+                  <path
+                    fillRule="evenodd"
+                    d="M46 46L0 0H66V20ZM54 46L100 0V66H80ZM54 54L100 100H34V80ZM46 54L0 100V34H20Z"
+                  />
                 </svg>
-                <span>Back to OpenFutures</span>
-              </button>
+                <b>UltraFinance Platform</b>
+              </div>
             </header>
             <div className="au-card">
               <div className="au-l">
@@ -336,7 +315,7 @@ export function DevelopersPage({ view: s }) {
                         </button>
                         <h1 className="au-h">
                           {s.dev?.au?.ssoOrg}
-                          {' Already Uses UltraFinance'}
+                          {' Already Uses UltraFinance Platform'}
                         </h1>
                         <p className="au-sub">
                           <b>{s.dev?.au?.dom}</b>
@@ -483,8 +462,8 @@ export function DevelopersPage({ view: s }) {
                           <button
                             type="button"
                             className="ib"
-                            aria-label="Every UltraFinance account needs a second step. Your organization can also require SSO."
-                            data-tip="Every UltraFinance account needs a second step. Your organization can also require SSO."
+                            aria-label="Every UltraFinance Platform account needs a second step. Your organization can also require SSO."
+                            data-tip="Every UltraFinance Platform account needs a second step. Your organization can also require SSO."
                           >
                             <svg
                               width="14"
@@ -870,7 +849,7 @@ export function DevelopersPage({ view: s }) {
                               </button>
                             </span>
                             <span className="au-pre">
-                              <span>platform.openfutures.app/</span>
+                              <span>platform.ultrafinance.xyz/</span>
                               <input
                                 type="text"
                                 aria-label="Workspace URL"
@@ -1218,7 +1197,7 @@ export function DevelopersPage({ view: s }) {
                               <span className="au-spin" aria-hidden="true" />
                             </>
                           ) : null}
-                          <span>Open UltraFinance</span>
+                          <span>Open UltraFinance Platform</span>
                         </button>
                       </>
                     ) : null}
@@ -1308,7 +1287,7 @@ export function DevelopersPage({ view: s }) {
                   </>
                 ) : null}
               </div>
-              <aside className="au-r" aria-label="About UltraFinance">
+              <aside className="au-r" aria-label="About UltraFinance Platform">
                 <div className="au-r-in">
                   <div className="au-stage" role="img" aria-label={s.dev?.au?.meshAlt}>
                     <div className="au-apps">
@@ -1426,7 +1405,7 @@ export function DevelopersPage({ view: s }) {
                       <svg width="30" height="30" viewBox="-6 -6 112 112" aria-hidden="true">
                         <path
                           fillRule="evenodd"
-                          d="M18.7 0L13 13L0 18.7L0 37L25 48L25 52L0 63L0 81.3L13 87L18.7 100L37 100L48 75L52 75L63 100L81.3 100L87 87L100 81.3L100 63L75 52L75 48L100 37L100 18.7L87 13L81.3 0L63 0L52 25L48 25L37 0ZM28 28L28 72L72 72L72 28Z"
+                          d="M46 46L0 0H66V20ZM54 46L100 0V66H80ZM54 54L100 100H34V80ZM46 54L0 100V34H20Z"
                         />
                       </svg>
                       <i />
@@ -1484,18 +1463,15 @@ export function DevelopersPage({ view: s }) {
       {s.dev?.authed ? (
         <>
           <div className={s.dev?.shellCls}>
-            <aside className="dv-side" aria-label="UltraFinance">
+            <aside className="dv-side" aria-label="UltraFinance Platform">
               <div className="dv-brand">
-                <span className="bmark" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="-6 -6 112 112">
-                    <path
-                      className="bmark-g"
-                      fillRule="evenodd"
-                      d="M18.7 0L13 13L0 18.7L0 37L25 48L25 52L0 63L0 81.3L13 87L18.7 100L37 100L48 75L52 75L63 100L81.3 100L87 87L100 81.3L100 63L75 52L75 48L100 37L100 18.7L87 13L81.3 0L63 0L52 25L48 25L37 0ZM28 28L28 72L72 72L72 28Z"
-                    />
-                  </svg>
-                </span>
-                <b>UltraFinance</b>
+                <svg className="bmark" viewBox="0 0 100 100" aria-hidden="true">
+                  <path
+                    fillRule="evenodd"
+                    d="M46 46L0 0H66V20ZM54 46L100 0V66H80ZM54 54L100 100H34V80ZM46 54L0 100V34H20Z"
+                  />
+                </svg>
+                <b>UltraFinance Platform</b>
               </div>
               <div className="dd dv-org">
                 <button
@@ -1682,89 +1658,9 @@ export function DevelopersPage({ view: s }) {
                     <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
                   </svg>
                 </button>
-                <button type="button" className="dv-nav-i" onClick={s.dev?.exit}>
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    style={{
-                      fill: 'none',
-                      stroke: 'currentColor',
-                    }}
-                  >
-                    <path d="M10 7 5 12l5 5M5 12h14" />
-                  </svg>
-                  <span>Back to OpenFutures</span>
-                </button>
               </div>
             </aside>
             <div className="dv-main">
-              <header className="dv-mtop">
-                <div className="dv-mtop-r1">
-                  <button
-                    type="button"
-                    className="btn btn-icon sm dv-mback"
-                    aria-label="Back to OpenFutures"
-                    onClick={s.dev?.exit}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      style={{
-                        fill: 'none',
-                        stroke: 'currentColor',
-                      }}
-                    >
-                      <path d="M10 7 5 12l5 5M5 12h14" />
-                    </svg>
-                  </button>
-                  <span className="dv-app-i sm">{s.dev?.appInit}</span>
-                  <b className="dv-mapp">{s.dev?.app}</b>
-                  <div className="dv-env sm" role="group" aria-label="Environment">
-                    <button
-                      type="button"
-                      className={s.dev?.envTest?.cls}
-                      aria-pressed={s.dev?.envTest?.pressed}
-                      onClick={s.dev?.envTest?.pick}
-                    >
-                      <i className="dv-dot t" />
-                      Test
-                    </button>
-                    <button
-                      type="button"
-                      className={s.dev?.envLive?.cls}
-                      aria-pressed={s.dev?.envLive?.pressed}
-                      onClick={s.dev?.envLive?.pick}
-                    >
-                      <i className="dv-dot l" />
-                      Live
-                    </button>
-                  </div>
-                </div>
-                <nav className="dv-mnav" aria-label="Sections">
-                  {(s.dev?.flat || []).map((t, m) => (
-                    <Fragment key={m}>
-                      <button type="button" className={t?.cls} aria-current={t?.cur} onClick={t?.go}>
-                        {t?.label}
-                        {t != null && t.hasBadge ? (
-                          <>
-                            <em className={t?.badgeCls}>{t?.badge}</em>
-                          </>
-                        ) : null}
-                      </button>
-                    </Fragment>
-                  ))}
-                </nav>
-              </header>
               {s.dev?.isTest ? (
                 <>
                   <div className="dv-testbar">
@@ -2776,10 +2672,10 @@ export function DevelopersPage({ view: s }) {
                                           <svg viewBox="-6 -6 112 112">
                                             <path
                                               fillRule="evenodd"
-                                              d="M18.7 0L13 13L0 18.7L0 37L25 48L25 52L0 63L0 81.3L13 87L18.7 100L37 100L48 75L52 75L63 100L81.3 100L87 87L100 81.3L100 63L75 52L75 48L100 37L100 18.7L87 13L81.3 0L63 0L52 25L48 25L37 0ZM28 28L28 72L72 72L72 28Z"
+                                              d="M46 46L0 0H66V20ZM54 46L100 0V66H80ZM54 54L100 100H34V80ZM46 54L0 100V34H20Z"
                                             />
                                           </svg>
-                                          <span>UltraFinance</span>
+                                          <span>UltraFinance Platform</span>
                                         </div>
                                         <svg
                                           className="ac-svg"
@@ -5679,8 +5575,8 @@ export function DevelopersPage({ view: s }) {
                           <button
                             type="button"
                             className="ib"
-                            aria-label="REST and WebSockets, the same keys as the rest of your app. Your backend calls these for your customer, who never signs in to UltraFinance."
-                            data-tip="REST and WebSockets, the same keys as the rest of your app. Your backend calls these for your customer, who never signs in to UltraFinance."
+                            aria-label="REST and WebSockets, the same keys as the rest of your app. Your backend calls these for your customer, who never signs in to UltraFinance Platform."
+                            data-tip="REST and WebSockets, the same keys as the rest of your app. Your backend calls these for your customer, who never signs in to UltraFinance Platform."
                           >
                             <svg
                               width="14"
@@ -8213,7 +8109,7 @@ export function DevelopersPage({ view: s }) {
                             <>
                               <div className="dv-empty">
                                 <b>No restricted keys</b>
-                                <span>Create one for each service that talks to UltraFinance.</span>
+                                <span>Create one for each service that talks to UltraFinance Platform.</span>
                               </div>
                             </>
                           ) : null}

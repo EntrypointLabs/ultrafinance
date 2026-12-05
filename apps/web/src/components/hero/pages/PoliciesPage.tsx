@@ -1,47 +1,54 @@
 import { KYC_TIER_POLICIES, LEVERAGE_CAPS } from '../../../content/dashboard'
-import { PageActionButton, PageHeader, TableRow } from './DashboardBuildingBlocks'
+import { CardHeader, PageActionButton, PageHeader, TableRow } from './DashboardBuildingBlocks'
 
-const TIER_COLUMNS = '.6fr 1.6fr .4fr .4fr 1fr .8fr'
+const TIER_COLUMNS = '.6fr 1.5fr .4fr .4fr 1fr .8fr'
 
+// PoliciesPage mirrors the console's Policies: access by KYC tier and leverage caps.
 export function PoliciesPage() {
   return (
     <>
-      <PageHeader title="Policies">
-        <PageActionButton label="Edit" />
-      </PageHeader>
+      <PageHeader title="Policies" />
       <div className="card">
-        <div className="ch">Access by KYC Tier</div>
+        <CardHeader title="Access by KYC Tier">
+          <PageActionButton label="Edit" />
+        </CardHeader>
         <TableRow columns={TIER_COLUMNS} isHeader>
           <span>Tier</span>
           <span>Requirement</span>
           <span>Spot</span>
           <span>Perps</span>
-          <span>Daily withdrawal (USD)</span>
-          <span>Max leverage (x)</span>
+          <span>Daily Withdrawal (USD)</span>
+          <span>Max Leverage (x)</span>
         </TableRow>
         {KYC_TIER_POLICIES.map((policy) => (
           <TableRow key={policy.tier} columns={TIER_COLUMNS}>
             <span>
-              <b>{policy.tier}</b>
+              <em className="tag">{policy.tier}</em>
             </span>
             <span>{policy.requirement}</span>
             <span>{policy.spot}</span>
             <span>{policy.perps}</span>
             <span className="num">{policy.dailyWithdrawal}</span>
-            <span>{policy.maxLeverage}</span>
+            <span className="num">{policy.maxLeverage}</span>
           </TableRow>
         ))}
       </div>
-      <div className="card" style={{ marginTop: 10 }}>
-        <div className="ch">Leverage Caps</div>
-        <TableRow columns="repeat(5,1fr)" minHeight={56}>
+      <div className="card">
+        <CardHeader title="Leverage Caps">
+          <PageActionButton label="Edit" />
+        </CardHeader>
+        <div className="caps">
+          <span>
+            <small>All markets (x)</small>
+            <b className="num">50</b>
+          </span>
           {LEVERAGE_CAPS.map((cap) => (
             <span key={cap.assetClass}>
-              <small>{cap.assetClass} (x)</small>
-              <b style={{ fontSize: 16 }}>{cap.cap}</b>
+              <small>{cap.assetClass}</small>
+              <b className="num">{cap.cap}</b>
             </span>
           ))}
-        </TableRow>
+        </div>
       </div>
     </>
   )

@@ -53,7 +53,7 @@ function ComparisonColumn({ title, palette, items, icon, isOurs, index }: Compar
 export function ComparisonSection() {
   return (
     <section className="sec">
-      <SectionHeading eyebrow="Comparison" title="Building It Yourself vs. UltraFinance Platform" />
+      <SectionHeading eyebrow="Comparison" title="Building It Yourself vs. UltraFinance" />
       <div className="cmp">
         <ComparisonColumn title="On your own" palette="p4" items={DO_IT_YOURSELF} icon={<CrossIcon />} index={0} />
         <ComparisonColumn title="UltraFinance" palette="p2" items={WITH_ULTRAFINANCE} icon={<CheckIcon />} isOurs index={1} />

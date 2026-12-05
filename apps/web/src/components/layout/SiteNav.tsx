@@ -24,7 +24,7 @@ export function SiteNav({ isMenuOpen, onToggleMenu }: SiteNavProps) {
     <div className={classNames('navwrap', isHidden && 'is-hidden')} id="navwrap">
       <nav className={classNames('nav', isMenuOpen && 'is-open')} id="nav" aria-label="Main">
         <div className="nav-in">
-          <SectionLink className="brand" href="#hero" aria-label="UltraFinance Platform home">
+          <SectionLink className="brand" href="#hero" aria-label="UltraFinance home">
             <BrandName />
           </SectionLink>
           <div className="links">

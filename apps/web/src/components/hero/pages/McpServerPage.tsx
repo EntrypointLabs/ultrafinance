@@ -1,44 +1,42 @@
-import { MCP_TOOLS } from '../../../content/dashboard'
+import { MCP_CLIENTS, MCP_CONNECTION } from '../../../content/dashboard'
 import { MCP_SERVER_URL } from '../../../lib/links'
-import { PageHeader, TableRow } from './DashboardBuildingBlocks'
+import { CardHeader, PageActionButton, PageHeader, Segments } from './DashboardBuildingBlocks'
 
-const TOOL_COLUMNS = '1fr 1.6fr .5fr .5fr'
+const CLAUDE_SETUP = `Settings > Connectors > Add custom connector
 
-function ConnectionDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="kv">
-      <span>{label}</span>
-      <code>{value}</code>
-    </div>
-  )
-}
+Name  UltraFinance
+URL   ${MCP_SERVER_URL}
 
+Sign in, then pick the agent this connection acts as.`
+
+// McpServerPage mirrors the console's MCP Server: connection details and how to connect a client.
 export function McpServerPage() {
   return (
     <>
       <PageHeader title="MCP Server" />
       <div className="card">
-        <div className="ch">Connection</div>
-        <ConnectionDetail label="Server URL" value={MCP_SERVER_URL} />
-        <ConnectionDetail label="Transport" value="Streamable HTTP" />
-        <ConnectionDetail label="Authentication" value="OAuth or agent key" />
-      </div>
-      <div className="card" style={{ marginTop: 10 }}>
-        <div className="ch">Tools</div>
-        <TableRow columns={TOOL_COLUMNS} isHeader>
-          <span>Tool</span>
-          <span>What it does</span>
-          <span>Access</span>
-          <span>Enabled</span>
-        </TableRow>
-        {MCP_TOOLS.map((tool) => (
-          <TableRow key={tool.name} columns={TOOL_COLUMNS}>
-            <span style={{ fontFamily: 'var(--gm)', fontSize: 11, color: 'var(--text)' }}>{tool.name}</span>
-            <span>{tool.description}</span>
-            <span>Read</span>
-            <span className="ok">On</span>
-          </TableRow>
+        <CardHeader title="Connection" />
+        <div className="kv">
+          <span>Server URL</span>
+          <code>{MCP_SERVER_URL}</code>
+        </div>
+        {MCP_CONNECTION.map((detail) => (
+          <div className="kv" key={detail.label}>
+            <span>{detail.label}</span>
+            <b>{detail.value}</b>
+          </div>
         ))}
+      </div>
+      <div className="card">
+        <CardHeader title="Connect a Client">
+          <Segments options={MCP_CLIENTS} selected="Claude" />
+        </CardHeader>
+        <pre className="code">{CLAUDE_SETUP}</pre>
+      </div>
+      <div className="card">
+        <CardHeader title="Tools">
+          <PageActionButton label="Edit" />
+        </CardHeader>
       </div>
     </>
   )

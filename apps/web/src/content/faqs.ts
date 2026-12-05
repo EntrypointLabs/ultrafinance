@@ -5,7 +5,7 @@ export interface Faq {
 
 export const FAQS: Faq[] = [
   {
-    question: 'What does UltraFinance Platform do?',
+    question: 'What does UltraFinance do?',
     answer: 'It is infrastructure for financial assets. Your product calls one API for spot or perps on crypto, stocks, indices, commodities and forex, and we run the order books, routing, wallets, RPCs and venue connections behind it.',
   },
   {
@@ -13,7 +13,7 @@ export const FAQS: Faq[] = [
     answer: "No. We manage all of it, so you don't need a trading engineer. Your team builds the frontend and calls the API.",
   },
   {
-    question: 'Is UltraFinance Platform an exchange?',
+    question: 'Is UltraFinance an exchange?',
     answer: 'No. It connects your product to perps and spot venues and routes each order to the cheapest one, fees included. Positions settle on the venue that filled them.',
   },
   {

@@ -1,34 +1,28 @@
-import type { Environment } from '../../../content/dashboard'
-import { PageActionButton, PageHeader, PrimaryWithSecondary, TableRow } from './DashboardBuildingBlocks'
+import { RESTRICTED_KEYS, type Environment } from '../../../content/dashboard'
+import { CardHeader, PageActionButton, PageHeader, PrimaryWithSecondary, TableRow } from './DashboardBuildingBlocks'
 
-const RESTRICTED_KEY_COLUMNS = '1.1fr 1fr 1.5fr .8fr .8fr'
+const RESTRICTED_KEY_COLUMNS = '1.1fr .9fr 1.4fr .8fr .6fr .7fr 140px'
 
-function restrictedKeysFor(environment: Environment) {
-  return [
-    { name: 'Order router', allowedIps: '34.120.8.0/24', key: `rk_${environment}_••3a7c`, permissions: 'Markets read, Orders write', createdBy: 'kai.trades', expires: 'Never' },
-    { name: 'KYC worker', allowedIps: 'Any IP', key: `rk_${environment}_••91d4`, permissions: 'Users write, Webhooks read', createdBy: 'mira.ops', expires: 'Feb 14, 2027' },
-    { name: 'Treasury reporting', allowedIps: '10.0.0.0/16', key: `rk_${environment}_••5e22`, permissions: 'Wallets read, Treasury read', createdBy: 'tundo.fin', expires: 'Jan 6, 2027' },
-  ]
-}
-
+// ApiKeysPageProps are the current mode and whether the secret key is shown in full.
 interface ApiKeysPageProps {
   environment: Environment
   isSecretKeyRevealed: boolean
   onToggleSecretKey: () => void
 }
 
+// ApiKeysPage mirrors the console's API Keys: standard keys and the restricted keys table.
 export function ApiKeysPage({ environment, isSecretKeyRevealed, onToggleSecretKey }: ApiKeysPageProps) {
-  const secretKey = isSecretKeyRevealed ? `sk_${environment}_4eC39HqLyjWDarjtT1zdp7dc81b` : `sk_${environment}_••••••••••••c81b`
+  const secretKey = isSecretKeyRevealed ? `sk_${environment}_4eC39HqLyjWDarjtT1zdp7dc81b` : `sk_${environment}_••••••••••c81b`
   return (
     <>
       <PageHeader title="API Keys">
-        <PageActionButton label="Create restricted key" isPrimary />
+        <PageActionButton label="+ Create restricted key" isPrimary />
       </PageHeader>
       <div className="card">
-        <div className="ch">Standard Keys</div>
+        <CardHeader title="Standard Keys" />
         <div className="kv">
           <span>Publishable key</span>
-          <code>pk_{environment}_51HqLm22dWb1x8v</code>
+          <code>pk_{environment}_51HqLmQ2rBVdHalo</code>
         </div>
         <div className="kv">
           <span>Secret key</span>
@@ -39,22 +33,31 @@ export function ApiKeysPage({ environment, isSecretKeyRevealed, onToggleSecretKe
           <PageActionButton label="Roll" />
         </div>
       </div>
-      <div className="card" style={{ marginTop: 10 }}>
-        <div className="ch">Restricted Keys</div>
+      <div className="card">
+        <CardHeader title="Restricted Keys" />
         <TableRow columns={RESTRICTED_KEY_COLUMNS} isHeader>
           <span>Name</span>
           <span>Key</span>
           <span>Permissions</span>
-          <span>Created by</span>
+          <span>Created By</span>
+          <span>Last Used</span>
           <span>Expires</span>
+          <span>Actions</span>
         </TableRow>
-        {restrictedKeysFor(environment).map((restrictedKey) => (
+        {RESTRICTED_KEYS.map((restrictedKey) => (
           <TableRow key={restrictedKey.name} columns={RESTRICTED_KEY_COLUMNS}>
             <PrimaryWithSecondary primary={restrictedKey.name} secondary={restrictedKey.allowedIps} />
-            <span style={{ fontFamily: 'var(--gm)', fontSize: 10.5 }}>{restrictedKey.key}</span>
+            <code className="mono">
+              rk_{environment}_••••{restrictedKey.suffix}
+            </code>
             <span>{restrictedKey.permissions}</span>
             <span>{restrictedKey.createdBy}</span>
+            <span className="pend">{restrictedKey.lastUsed}</span>
             <span className="pend">{restrictedKey.expires}</span>
+            <span className="acts">
+              <PageActionButton label="Roll" />
+              <PageActionButton label="Revoke" />
+            </span>
           </TableRow>
         ))}
       </div>
