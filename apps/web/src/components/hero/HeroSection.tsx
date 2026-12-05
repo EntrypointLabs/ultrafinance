@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useFitDashboardToStage } from '../../hooks/useFitDashboardToStage'
 import { useHeroScrollTilt } from '../../hooks/useHeroScrollTilt'
 import { PLATFORM_URL } from '../../lib/links'
 import { GradientBackdrop } from '../common/GradientBackdrop'
@@ -13,6 +14,7 @@ export function HeroSection() {
   const backdropRef = useRef<HTMLDivElement>(null)
   const dashboardRef = useRef<HTMLDivElement>(null)
   useHeroScrollTilt(stageRef, dashboardRef, backdropRef)
+  useFitDashboardToStage(stageRef, dashboardRef)
 
   return (
     <section id="hero">
