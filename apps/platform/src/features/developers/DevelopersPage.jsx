@@ -1289,7 +1289,7 @@ export function DevelopersPage({ view: s }) {
                 ) : null}
               </div>
               <aside className="au-r" aria-label="About UltraFinance Platform">
-                <FitToWidth className="au-r-in" designWidth={560}>
+                <FitToWidth className="au-r-in" designWidth={660}>
                   <div className="au-stage" role="img" aria-label={s.dev?.au?.meshAlt}>
                     <div className="au-apps">
                       <div className="au-app">
